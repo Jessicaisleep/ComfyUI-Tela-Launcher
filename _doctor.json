@@ -1,0 +1,146 @@
+{
+  "abi_version": 5,
+  "assets": {
+    "default_preset": "D:\\ComfyUI\\tela-work\\pack\\presets\\default.txt"
+  },
+  "build": {
+    "cuda_toolkit": "13.4",
+    "l2_hints": true
+  },
+  "cache": {
+    "dir": "C:\\Users\\26035\\.cache\\h3\\w4a4",
+    "free_bytes": 181345488896,
+    "keys": [],
+    "writable": true
+  },
+  "gpu": {
+    "cc": 89,
+    "device": 0,
+    "driver_version": 13010,
+    "name": "RTX 4070 Ti SUPER",
+    "ok": true,
+    "runtime_version": 13010,
+    "support": "supported",
+    "vram_free_mb": 15085,
+    "vram_total_mb": 16375
+  },
+  "host": {
+    "ram_avail_mb": 15615,
+    "ram_total_mb": 32607
+  },
+  "media": {
+    "codec_gazer": false,
+    "ffmpeg": true,
+    "ffprobe": true,
+    "version": "ffmpeg version N-126755-g52f05ac780-20260922 Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "models": {
+    "checkpoints": [
+      {
+        "bytes": 20967647456,
+        "capabilities": {
+          "audio": true,
+          "image": true,
+          "video": true
+        },
+        "family": "h3",
+        "format": "INT8",
+        "name": "Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors",
+        "source": "comfyui"
+      },
+      {
+        "bytes": 20970379616,
+        "capabilities": {
+          "audio": true,
+          "image": true,
+          "video": true
+        },
+        "family": "h3",
+        "format": "INT8",
+        "name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "source": "comfyui"
+      },
+      {
+        "bytes": 20970379632,
+        "capabilities": {
+          "audio": true,
+          "image": true,
+          "video": true
+        },
+        "family": "h3",
+        "format": "INT8",
+        "name": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",
+        "source": "comfyui"
+      },
+      {
+        "bytes": 11776381072,
+        "capabilities": {
+          "audio": true,
+          "image": true,
+          "video": true
+        },
+        "family": "h3",
+        "format": "INT4",
+        "name": "minimax_h3_ref2va_pruned_int4_selfmade.safetensors",
+        "source": "tela"
+      },
+      {
+        "bytes": 20970379616,
+        "capabilities": {
+          "audio": true,
+          "image": true,
+          "video": true
+        },
+        "family": "h3",
+        "format": "INT8",
+        "name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "source": "comfyui"
+      }
+    ],
+    "dir": "D:\\ComfyUI\\tela-work\\pack\\models",
+    "free_bytes": 290042015744,
+    "loras": [
+      "minimax_h3_fl2v_lightx2v_turbo_4step_v0.1_comfy.safetensors",
+      "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
+      "minimax_h3_fl2v_turbo_4step_v1.1_768p_comfyui_bf16.safetensors",
+      "minimax_h3_fl2v_turbo_4step_v1.2_768p_comfyui_bf16.safetensors",
+      "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+      "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",
+      "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+      "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+      "minimax_h3_turbo_v4_step600_ema_pruned_comfyui.safetensors",
+      "minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+      "pika_h3_flex_ref2va_comfy_bf16.safetensors"
+    ],
+    "missing_components": [],
+    "roots": [
+      {
+        "exists": true,
+        "path": "D:\\ComfyUI\\tela-work\\pack\\models",
+        "source": "tela"
+      },
+      {
+        "exists": true,
+        "path": "D:\\ComfyUI\\COMFYUI\\ComfyUI_ROB4101\\ComfyUI\\models",
+        "source": "comfyui"
+      }
+    ],
+    "text_encoders": [
+      "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "qwen3vl_8b_bf16.safetensors",
+      "qwen3vl_8b_int8_convrot.safetensors",
+      "qwen3vl_8b_w4a8.safetensors"
+    ],
+    "vaes": [
+      "minimax_h3_audio_vae_fp32.safetensors",
+      "minimax_h3_t1_image_vae_step1597.safetensors",
+      "minimax_h3_video_vae_fp16.safetensors",
+      "minimax_h3_video_vae_int8_convrot.safetensors",
+      "qwen_image_2.1_vae_bf16.safetensors"
+    ],
+    "write_dir": "D:\\ComfyUI\\tela-work\\pack\\models"
+  },
+  "ok": true,
+  "version": "0.5.18"
+}
+

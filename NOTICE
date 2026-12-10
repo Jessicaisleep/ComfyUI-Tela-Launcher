@@ -1,0 +1,37 @@
+ComfyUI Tela Launcher
+Copyright 2026 Jessicaisleep
+
+This product is a derivative work based on the following original project:
+
+  ComfyUI-Mie-Package-Launcher
+  Copyright 2026 黎黎原上咩 (MieMieeeee)
+  https://github.com/MieMieeeee/ComfyUI-Mie-Package-Launcher
+  Licensed under the Apache License, Version 2.0
+
+Modifications made in this derivative work include, but are not limited to:
+  - Integration of the tela video inference engine (install, launch,
+    parameter configuration, weight management).
+  - Replacement of the remote announcement mechanism with built-in text.
+  - Removal of the launcher self-update mechanism, which would otherwise
+    overwrite the tela adaptations by pulling the upstream release package.
+  - Addition of an environment/weight health-check page.
+
+This derivative work is distributed under the Apache License, Version 2.0.
+The full license text is included in the LICENSE file shipped with this
+software.
+
+--------------------------------------------------------------------------------
+
+This product additionally interacts with the following third-party software,
+which is NOT included in this repository and remains under its own license:
+
+  tela - bare-metal C++20/CUDA inference engine
+  https://github.com/sfumato-ai/tela
+  Licensed under the Business Source License 1.1 (BUSL-1.1),
+  Licensor: ScrapeGraphAI Inc. (d/b/a Sfumato AI).
+  The tela engine binary and model weights are downloaded and installed by
+  this launcher at the user's request; they are not redistributed here.
+
+  ComfyUI
+  https://github.com/comfyanonymous/ComfyUI
+  Licensed under GPL-3.0. Not redistributed here.
