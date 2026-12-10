@@ -233,9 +233,26 @@ class EnvCheckPage(BasePage):
         return None
 
     def _comfy_models(self) -> Optional[Path]:
-        """ComfyUI 的 models 目录：优先用 config.paths.comfyui_root，再退回包根。"""
+        """ComfyUI 的 models 目录。
+
+        解析顺序（都要求目录真实存在才采用）：
+        1. `services.tela.comfyui_models` —— 显式指定，也是 tela 启动时
+           通过 COMFYUI_MODELS 传给引擎的那一个，体检口径必须与之一致；
+        2. `paths.comfyui_root` / `paths.comfyui_path` + /models —— 通用配置；
+        3. 包根 /models —— 没有 ComfyUI 的纯 tela 部署。
+        """
+        cfg = getattr(self.app, "config", None) or {}
         try:
-            cfg = getattr(self.app, "config", None) or {}
+            svcs = cfg.get("services") or {}
+            tela = svcs.get("tela") or {}
+            explicit = (tela.get("comfyui_models") or "").strip()
+            if explicit:
+                p = Path(explicit)
+                if p.is_dir():
+                    return p
+        except Exception:
+            pass
+        try:
             paths = (cfg.get("paths") or {})
             root = paths.get("comfyui_root") or paths.get("comfyui_path") or ""
             if root:
@@ -412,8 +429,10 @@ class EnvCheckPage(BasePage):
             missing_ids = set(wr.get("missing_required") or [])
             gb = (wr.get("total_missing_bytes") or 0) / (1024 ** 3)
             if missing_ids:
+                # 只列真正阻塞的：missing_required 已经排除了「同组另一份已备」
+                # 的成员（见 core.tela_weights.check 的 group 处理）。
                 names = [i.get("name") or i.get("id") or "" for i in (wr.get("items") or [])
-                         if (i.get("id") in missing_ids or i.get("required")) and not i.get("downloaded")]
+                         if i.get("id") in missing_ids and not i.get("downloaded")]
                 names = [n for n in names if n]
                 tail = f"：{'、'.join(names[:2])}" if names else ""
                 parts.append(f"必需权重缺 {len(missing_ids)} 项{tail}（需下载约 {gb:.1f} GB）")
@@ -497,7 +516,7 @@ class EnvCheckPage(BasePage):
             r = t.rowCount()
             t.insertRow(r)
             name = it.get("name") or ""
-            if it.get("required"):
+            if it.get("required") and not it.get("missing_required_excused"):
                 name += "  *"
             t.setItem(r, 0, self._cell(name))
             t.setItem(r, 1, self._cell(ROLE_LABEL.get(it.get("role") or "", it.get("role") or "")))
@@ -505,6 +524,11 @@ class EnvCheckPage(BasePage):
 
             if it.get("downloaded"):
                 st = self._status_cell("已就绪")
+                t.setItem(r, 3, st)
+            elif it.get("missing_required_excused"):
+                # 同组（如文本编码器 INT4/INT8）已备另一份，不算缺件
+                st = self._status_cell("可选")
+                st.setToolTip(f"同组已就绪：{it.get('excused_by') or ''}，本档不必再下")
                 t.setItem(r, 3, st)
             elif not it.get("downloadable"):
                 t.setItem(r, 3, self._status_cell("需自备"))
@@ -640,9 +664,14 @@ class EnvCheckPage(BasePage):
         miss = wr.get("missing_required") or []
         deps: List[str] = []
         rt = self._runtime_report or {}
+        # 字段名是 ok / id / required（见 core.runtime_check.run_all），
+        # 不是 status / key —— 写错的话依赖项永远进不了"一键修复"。
         for it in (rt.get("items") or []):
-            if it.get("status") in ("fail", "warn") and (it.get("fix_kind") or ""):
-                deps.append(it.get("key") or "")
+            if it.get("ok"):
+                continue
+            kind = (it.get("fix_kind") or "").strip()
+            if kind and kind != "none":
+                deps.append(it.get("id") or "")
         if not miss and not deps:
             DialogHelper.show_info(self, "不用处理", "必需依赖与权重都已就绪。")
             return

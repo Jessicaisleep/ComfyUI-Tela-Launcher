@@ -51,6 +51,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 #   filename  落地文件名
 #   sources   [(显示名, 完整下载 URL), ...] 按优先级排；列表最后一项是官方源
 #   required  缺了就不能出片
+#   group     可选：同组互斥权重，**组内任意一份存在即视为满足**。
+#             用于「同一角色的不同量化 / 精度变体」——比如文本编码器
+#             INT4 与 INT8 功能等价、tela 用 --text-encoder 指定哪份都能跑，
+#             把其中某一档单独判成阻塞会让已经装了另一档的用户被误报缺件。
 #   note      补充说明（许可、兼容性、坑）
 #
 # 数据来源: HuggingFace API 实测（2026-12-11），大小是真实字节数不是文档值。
@@ -112,6 +116,7 @@ MANIFEST: List[Dict[str, Any]] = [
         "subdir": "text_encoders",
         "filename": "qwen3vl_32b_minimax_h3_int4.safetensors",
         "required": True,
+        "group": "text_encoder",
         "note": "比 INT8 省 12 GB、提示词编码快 18 倍（实测 9.81s→0.55s），cosine 0.9999+ 几乎无损。",
         "sources": [
             ("HF 镜像", "https://hf-mirror.com/sfumato-ai/MiniMax-H3-INT4/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_int4.safetensors"),
@@ -127,6 +132,7 @@ MANIFEST: List[Dict[str, Any]] = [
         "subdir": "text_encoders",
         "filename": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
         "required": False,
+        "group": "text_encoder",
         "note": "16 GB 显卡上会和 DiT 抢内存导致编码掉到 mmap，明显更慢。一般不需要下。",
         "sources": [
             ("HF 镜像", "https://hf-mirror.com/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors"),
@@ -407,6 +413,7 @@ def check(
             "role": entry["role"],
             "purpose": entry["purpose"],
             "required": bool(entry.get("required")),
+            "group": entry.get("group", ""),
             "note": entry.get("note", ""),
             "bytes": int(entry.get("bytes") or 0),
             "size_text": _human(int(entry.get("bytes") or 0)),
@@ -422,10 +429,44 @@ def check(
                 total_missing += item["bytes"]
         items.append(item)
 
+    # 同组互斥权重（如文本编码器 INT4 / INT8）：组内只要有一份存在，
+    # 其余成员的"必需"属性就不再构成阻塞。否则装了 INT8 的用户会被告知
+    # "缺 INT4 → 不能出片"，而实际上 tela 用 --text-encoder 指哪份都能跑。
+    groups: Dict[str, List[Dict[str, Any]]] = {}
+    for it in items:
+        g = it.get("group")
+        if g:
+            groups.setdefault(g, []).append(it)
+    satisfied: List[str] = []          # 因同组已有其他成员而豁免的 id
+    for gname, members in groups.items():
+        have = [m for m in members if m["downloaded"]]
+        if not have:
+            continue                    # 一份都没有 -> 组内 required 成员照常报缺
+        for m in members:
+            if not m["downloaded"] and m["id"] in missing_required:
+                missing_required.remove(m["id"])
+                m["missing_required_excused"] = True
+                m["excused_by"] = have[0]["name"]
+                satisfied.append(m["id"])
+    if satisfied:
+        for m in items:
+            if m["id"] in satisfied:
+                # 已装的成员也要让 UI 知道"这组够了"，不显示红色
+                for other in groups.get(m.get("group") or "", []):
+                    if other["downloaded"]:
+                        other["group_satisfied"] = True
+
     return {
         "ok": not missing_required,
         "items": items,
         "missing_required": missing_required,
+        "groups": {
+            g: {
+                "members": [m["id"] for m in ms],
+                "satisfied_by": next((m["id"] for m in ms if m["downloaded"]), ""),
+            }
+            for g, ms in groups.items()
+        },
         "total_missing_bytes": total_missing,
         "roots": [{"path": str(p), "exists": Path(p).is_dir()} for p in roots],
     }
