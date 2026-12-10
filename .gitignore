@@ -97,3 +97,9 @@ MagicMock/
 
 # 手工导出 ComfyUI 节点 schema 时留下的文件
 _oi.json
+
+# 调试/一次性脚本（我的临时验证脚本，不入库）
+/_t_*.py
+/_doctor.json
+/_push_via_api.py
+/_init_repo.py
