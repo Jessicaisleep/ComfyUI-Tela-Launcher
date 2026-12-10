@@ -178,6 +178,14 @@ python __main__.py <command> [--json] [-v]
 
 - **H3 工作台的安装链（2026-11-18，与 WebUI 工作台同构）**：`service install h3-engine` = `git clone --depth 1` 到 `<包根>/ComfyUI/custom_nodes/ComfyUI-Mie-H3-Engine`（走用户配置的 git 代理；**目录已有内容就跳过下载，绝不删用户数据**）；`service setup h3-engine` = 把引擎的 `requirements.txt` 逐包容错地装进**该环境的 embedded python**（`utils.pip.install_requirements_file`，一个包装不上不连坐）；`service update h3-engine` = `fetch + reset --hard origin/HEAD`（与 webui 一致）。通用实现放在 **`core/companion/installer.py`**（从 `core/webui_installer.py` 泛化；webui 之后迁到本框架时直接复用）。
 
+- **tela 权重体检必须按「同组互斥」判定，不能逐档 required（2026-12-11）**：`core/tela_weights.py` 的 `MANIFEST` 里文本编码器有 INT4（14.7 GB）与 INT8（27.1 GB）两档，**功能等价**——tela 用 `--text-encoder <file>` 指哪份都能跑，INT8 只是更吃显存/更慢。原先两档各自独立，INT4 标 `required=True`，于是**已经装了 27 GB INT8 的机器仍被报「必需权重缺 1 项、需下载 24.7 GB、不能出片」**（本机实测踩到）。修法是给条目加可选字段 `group`，`check()` 末尾按组收敛：组内任意一份 `downloaded` 即从 `missing_required` 移除其余成员，并给它们打 `missing_required_excused` + `excused_by`（UI 显示「可选」而不是「缺失」，也不再加必需星号）。**新增同类变体（如 VAE fp16/INT8、DiT INT4/INT8）时记得填同一个 group**，否则会把「装了另一档」的用户误判成缺件。
+- **`require_free_vram` 只要 4 GiB，别把 16 GB 说成门槛**：`native/src/core/check.h:55` 是 `require_free_vram(device, 4096)`，配合 `--vram-budget` 做量化分流；README 有 `--vram-budget 3gb` 的实测表（2.69 GiB 显存 + 8 GiB 内存）。说「tela 需要 16 GB 显存」是错的。
+- **`tela serve --help` 会抢卡加载模型**：查 CLI 帮助别在需要 GPU 的时候跑（会真的初始化引擎并占显存）。只想看参数用 `tela --help`（子命令前的全局帮助）。
+- **ComfyUI models 路径要跟引擎实际加载的那一份对齐**：`env_check_page._comfy_models()` 的**第一优先**是 `services.tela.comfyui_models`（也就是启动 tela 时通过 `COMFYUI_MODELS` 传给引擎的那个目录），再退回 `paths.comfyui_root` + `/models`、包根 `/models`。本机 `paths.comfyui_root` 指向一个不存在的旧目录，早先只读它 → 权重体检把 11 项全报缺。**体检口径与引擎加载路径必须是同一个**，否则「体检说齐全、引擎却找不到」。
+
+- **用 GitHub Git Data API 推送时，tree 必须镜像本地 git 对象，不能自己拼路径（2026-12-11 事故）**：本机 `github.com` TCP/TLS 超时、`api.github.com` 可通，所以改用 blob→tree→commit→ref 推送。第一版按「路径字符串 + `os.path.join`」拼 tree，结果远端只剩 116/198 个文件、106 个内容对不上（**幸好核对了 blob SHA 才发现，否则仓库已被推坏**）。正确做法：① 用 `git ls-tree -z`（`-z` 空分隔，避免非 ASCII 路径被 git 加引号转义）**递归**读本地 tree；② **用 `git cat-file blob <sha>` 取对象原始字节**上传，别读工作区文件（CRLF 会让 blob SHA 变掉，API 侧 sha 与本地对不上）；③ 用 API 返回的 sha 建父 tree，逐层向上；④ 推之前断言 `remote_tree == git rev-parse HEAD^{tree}`，不等就中止。核对脚本见 `_cmp_tree.py`（逐文件比 blob SHA，报「只在本地/只在远端/内容不同」三类）。
+- **空仓库给 409 不是 404**：`{"message":"Git Repository is empty."}` 且**连 `POST /git/blobs` 也返 409** —— 必须先经 Contents API 建一个初始 commit，之后才能推 blob。判空要写 `if "404" in e or "409" in e`。
+
 ## GUI 主题规范（改 ui_qt 页面/弹窗必读）
 
 所有页面/弹窗的配色**必须**走 `theme_manager`，**禁止**硬编码 `#rrggbb`（`webui_page.py` 曾是异类，已整改）。
