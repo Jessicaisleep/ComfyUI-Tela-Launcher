@@ -5733,20 +5733,6 @@ class PyQtLauncher(QtWidgets.QMainWindow, process_events.ProcessCallback):
             self._tray_quit_requested = False
             self._tray_quit_and_stop_requested = False
 
-    def restart_for_update(self):
-        """Apply the staged upgrade after this launcher has shut down."""
-        from core import launcher_upgrade
-
-        if self.has_active_background_tasks():
-            DialogHelper.show_info(self, "启动器更新", "后台任务结束后请重启启动器以完成更新。")
-            return
-        try:
-            if launcher_upgrade.start_pending(launcher_upgrade.current_executable()):
-                self._quit_from_tray()
-        except (OSError, ValueError):
-            self.logger.exception("无法启动更新程序")
-            DialogHelper.show_warning(self, "启动器更新", "无法启动更新程序，请退出并重新打开启动器。")
-
     def run(self):
         try:
             if getattr(self, "services", None) and getattr(
@@ -5929,17 +5915,8 @@ class PyQtLauncher(QtWidgets.QMainWindow, process_events.ProcessCallback):
             self.qt_app.aboutToQuit.connect(self._on_app_quit_cleanup)
         except Exception:
             pass
-        from core import launcher_upgrade
-        if launcher_upgrade.is_packaged():
-            try:
-                executable = launcher_upgrade.current_executable()
-            except OSError:
-                self.logger.exception("无法定位启动器程序文件")
-            else:
-                QtCore.QTimer.singleShot(0, lambda: launcher_upgrade.mark_gui_ready(executable))
-                QtCore.QTimer.singleShot(3500, lambda: launcher_upgrade.cleanup_worker(executable))
-            if launcher_upgrade.public_key():
-                pass  # 二次开发版不做启动检查更新：自更新会覆盖 tela 适配
+        # 二次开发版不做自更新：原先这里会 mark_gui_ready / cleanup_worker 收尾
+        # 上一次的升级事务，机制已移除，直接进事件循环。
         self.qt_app.exec_()
 
     def _show_validation_dialog_if_needed(self):

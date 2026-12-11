@@ -28,8 +28,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.version import LAUNCHER_VERSION  # noqa: E402
 
-# Ed25519 verification key for the signed stable update index.
-STABLE_UPDATE_PUBLIC_KEY = "9bedeea23575198113a0b70f3e7c4ad7fe2fa5a4c18e49e5ed34d7cda19edfd7"
+# 二次开发版已移除自更新，构建参数里不再写入 Ed25519 验签公钥。
 
 # Enigma Virtual Box 安装路径搜索列表
 ENIGMA_SEARCH_PATHS = [
@@ -232,14 +231,9 @@ def update_build_parameters(is_test=False):
     params["built_at"] = now
     params["builder"] = "Jessicaisleep"
     params["channel"] = "test" if is_test else "stable"
-    update_key = os.environ.get("COMFYUI_LAUNCHER_UPDATE_PUBLIC_KEY", "").strip().lower()
-    if not update_key and not is_test:
-        update_key = STABLE_UPDATE_PUBLIC_KEY
-    if update_key and not re.fullmatch(r"[0-9a-f]{64}", update_key):
-        raise ValueError("COMFYUI_LAUNCHER_UPDATE_PUBLIC_KEY must be a hex Ed25519 public key")
+    # 自更新已移除：历史 build_parameters.json 里的 update_public_key 一并清掉，
+    # 免得旧公钥留在产物里误导（校验逻辑早已不存在）。
     params.pop("update_public_key", None)
-    if update_key:
-        params["update_public_key"] = update_key
 
     try:
         with open(bp_path, "w", encoding="utf-8") as f:
@@ -353,7 +347,6 @@ def step_nuitka_compile(is_test):
         # 否则 exe 里身份门 is_comfyui_pid 退化到 wmic/CIM 外部查询
         # （2026-11-07 V9 机器事故：psutil 没进包 + Win11 移除 wmic = 收养全灭）
         '--include-package=psutil',
-        '--include-package=cryptography.hazmat.primitives.asymmetric.ed25519',
 
         # 图标
         '--windows-icon-from-ico=assets/rabbit.ico',

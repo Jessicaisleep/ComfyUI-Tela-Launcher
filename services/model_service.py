@@ -37,7 +37,7 @@ VERIFY_CHECKSUM_MISMATCH = "checksum_mismatch"
 
 
 def _compute_sha256(path: Path) -> str:
-    """分块计算文件 sha256（8KB chunk，复用 launcher_update_service 的惯用法）。"""
+    """分块计算文件 sha256（8KB chunk，避免整文件读进内存）。"""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(8192), b""):
